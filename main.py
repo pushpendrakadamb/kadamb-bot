@@ -5,7 +5,7 @@ from flask import Flask
 from telegram import Update
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 
-TOKEN = "8412072018:AAFGu0a4s2x4Q3oX5Iy9QZfK7x1jQwP9pQ"
+TOKEN = "9177978411:AAG-eHpRg9ZVRK0IRb57Qe1Y_hbf9b0iIKg"
 app_flask = Flask(__name__)
 
 @app_flask.route('/')

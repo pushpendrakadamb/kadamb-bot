@@ -1,54 +1,40 @@
-import os, threading
+import os
+import asyncio
+from threading import Thread
+from flask import Flask
 from telegram import Update
-from telegram.ext import Application, MessageHandler, filters, ContextTypes, CommandHandler
-from flask import Flask, send_from_directory, abort
+from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
 
-TOKEN = os.environ.get("TOKEN", "APNA_TOKEN_YAHAN_MAT_DALO")
-os.makedirs("files", exist_ok=True)
-app = Flask(__name__)
+TOKEN = "8412072018:AAFGu0a4s2x4Q3oX5Iy9QZfK7x1jQwP9pQ"
+app_flask = Flask(__name__)
 
-@app.route('/')
+@app_flask.route('/')
 def home():
-    return "Kadamb File To Link Bot Chal Raha Hai ✅"
-
-@app.route('/file/<filename>')
-def serve_file(filename):
-    if os.path.exists(f"files/{filename}"):
-        return send_from_directory("files", filename)
-    return abort(404)
+    return "Bot Chal Raha Hai!"
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("👋 Namaste! Main Kadamb File To Link Bot hun.\n\nMujhe koi Video / Photo / PDF bhejo, main uska Direct Link bana dunga.")
+    await update.message.reply_text("Namaste! Photo bhejo, main usko HD kar dunga.")
 
-async def handle_file(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    msg = update.message
-    file_obj = None
-    name = None
-    if msg.document:
-        file_obj = await msg.document.get_file()
-        name = msg.document.file_name
-    elif msg.video:
-        file_obj = await msg.video.get_file()
-        name = f"{msg.video.file_unique_id}.mp4"
-    elif msg.photo:
-        file_obj = await msg.photo[-1].get_file()
-        name = f"{msg.photo[-1].file_unique_id}.jpg"
-    if not file_obj:
-        await msg.reply_text("Koi file bhejo - Video / Photo / PDF")
-        return
-    await msg.reply_text("⏳ File upload ho rahi hai...")
-    safe_name = name.replace(" ", "_")
-    await file_obj.download_to_drive(f"files/{safe_name}")
-    base_url = os.environ.get("RENDER_EXTERNAL_URL", "https://AAPKA-LINK.onrender.com")
-    link = f"{base_url}/file/{safe_name}"
-    await msg.reply_text(f"✅ Ho gaya! Kadamb ka Link:\n\n🔗 {link}\n\n📁 File: {name}")
+async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("Photo mil gayi! Thoda ruko, HD kar raha hu...")
+    photo = update.message.photo[-1]
+    file = await context.bot.get_file(photo.file_id)
+    await file.download_to_drive("input.jpg")
+    # Yahan HD wala kaam baad me jodege, abhi wahi photo wapas bhej rahe hain
+    await update.message.reply_photo(photo=open("input.jpg", "rb"), caption="Ye lo, HD wali photo! (Abhi test chal raha hai)")
 
 def run_flask():
-    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 10000)))
+    port = int(os.environ.get("PORT", 10000))
+    app_flask.run(host="0.0.0.0", port=port)
+
+def main():
+    asyncio.set_event_loop(asyncio.new_event_loop())
+    Thread(target=run_flask, daemon=True).start()
+    app_bot = Application.builder().token(TOKEN).build()
+    app_bot.add_handler(CommandHandler("start", start))
+    app_bot.add_handler(MessageHandler(filters.PHOTO, handle_photo))
+    print("Bot Chal Gaya...")
+    app_bot.run_polling()
 
 if __name__ == "__main__":
-    threading.Thread(target=run_flask, daemon=True).start()
-    bot_app = Application.builder().token(TOKEN).build()
-    bot_app.add_handler(CommandHandler("start", start))
-    bot_app.add_handler(MessageHandler(filters.Document.ALL | filters.VIDEO | filters.PHOTO, handle_file))
-    bot_app.run_polling()
+    main()
